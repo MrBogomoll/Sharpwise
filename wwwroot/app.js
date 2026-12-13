@@ -67,7 +67,7 @@ function settingsView() {
   const preview=navigator.userAgent.includes('SharpwisePreview/');
   const windowsVersion=/\bSharpwiseWindows\/(\d+\.\d+\.\d+(?:_b\.\d+)?)\b/.exec(navigator.userAgent)?.[1];
   const betaVersion=/\bSharpwiseBeta\/(\d+\.\d+\.\d+_b\.\d+)\b/.exec(navigator.userAgent)?.[1];
-  const version=windowsVersion || betaVersion || '0.5.3';
+  const version=windowsVersion || betaVersion || '0.5.4';
   let channel='';
   if (windowsVersion?.includes('_b.')) channel='<p>Локальная бета. Следующий стабильный выпуск можно установить поверх неё с сохранением прогресса.</p>';
   else if (betaVersion) channel='<p>Официальная бета. Следующая стабильная версия установится поверх неё и сохранит твой прогресс.</p>';

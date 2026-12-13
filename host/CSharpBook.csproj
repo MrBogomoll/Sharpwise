@@ -8,7 +8,7 @@
     <AssemblyName>Sharpwise</AssemblyName>
     <Product>Sharpwise</Product>
     <ApplicationIcon>book.ico</ApplicationIcon>
-    <Version>0.5.3</Version>
+    <Version>0.5.4</Version>
     <InformationalVersion>$(Version)</InformationalVersion>
     <InformationalVersion Condition="'$(BetaNumber)' != ''">$(Version)_b.$(BetaNumber)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

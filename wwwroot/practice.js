@@ -9,9 +9,27 @@ function draftKey(lesson,task,file='Program.cs') {
   if(task.id==='original'&&file==='Program.cs')return 'draft/'+lesson.id;
   return 'draft/'+lesson.id+'/'+task.id+'/'+file;
 }
+// Leave a writing line below each block of hints, with the same indentation.
+// Only prepare the supplied template. Never reformat a learner's draft.
+function exerciseStarter(source) {
+  const lines=source.split(/\r?\n/), result=[];
+  let selection;
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i], hint=/^([ \t]*)\/\//.exec(line);
+    result.push(line);
+    if(!hint || /^\s*\/\//.test(lines[i+1]||''))continue;
+    if(i+1<lines.length && !lines[i+1].trim())i++;
+    result.push(hint[1]);
+    selection??={anchor:result.join('\n').length};
+  }
+  return {text:result.join('\n'),selection};
+}
 function exerciseFiles(lesson,task) {
   const files={'Program.cs':task.starter||'',...task.files};
-  for(const name of Object.keys(files)) files[name]=store.get(draftKey(lesson,task,name),files[name]);
+  for(const [name,source] of Object.entries(files)){
+    const draft=store.get(draftKey(lesson,task,name),source);
+    files[name]=draft===source?exerciseStarter(source).text:draft;
+  }
   return files;
 }
 function stepStrip(lesson,selected) {
@@ -79,7 +97,11 @@ function mountExerciseEditor(lesson,task,host) {
     exerciseEditor=createCodeEditor(host,pane.querySelector('.cx-completions'),file,exerciseFiles(lesson,task)[file],
       (name,source)=>saveExerciseDraft(lesson,task,name,source),()=>runExercise(),
       ()=>({version:Number(task.version||lesson.version||10),files:exerciseFiles(lesson,task)}),
-      (canUndo,canRedo)=>{undo.disabled=!canUndo;redo.disabled=!canRedo;});
+      (canUndo,canRedo)=>{undo.disabled=!canUndo;redo.disabled=!canRedo;},
+      {wrap:true,initialSelection(name,text){
+        const starter=exerciseStarter(name==='Program.cs'?task.starter||'':task.files[name]);
+        if(text===starter.text)return starter.selection;
+      }});
   }).catch(error=>{
     if(!host.isConnected)return;
     host.innerHTML=exerciseSource(exerciseFiles(lesson,task)[state.taskFile]);
@@ -166,6 +188,17 @@ function outputMatches(actual,expected) {
   const text=actual.replace(/\r\n?/g,'\n'), target=expected.replace(/\r\n?/g,'\n');
   return text===target || text===target+'\n';
 }
+function outputHint(actual,expected) {
+  const lines=actual.split(/\r\n?|\n/), target=expected.split(/\r\n?|\n/);
+  const i=target.findIndex((line,index)=>line!==lines[index]);
+  if(i<0 || lines[i]===undefined)return '';
+  const where='Строка '+(i+1)+'. ';
+  if(target[i].includes(' + ') && lines[i].replace(/[ \t]*\+[ \t]*/g,' + ')===target[i])
+    return where+'Поставь по одному пробелу до и после каждого плюса, как в «'+target[i]+'».';
+  if(target[i]==='' && lines[i]===target[i+1])return where+'Здесь нужна пустая строка.';
+  if(lines[i]==='' && lines[i+1]===target[i])return where+'Убери лишнюю пустую строку.';
+  return '';
+}
 function finishExercise(lesson,task,run,message) {
   if(!exerciseDone(lesson,task)){
     store.set('solved/'+exercisePath(lesson,task),true);
@@ -200,9 +233,10 @@ async function runExercise(custom=false) {
   const run={running:false,awaiting:false,output:'',status:'',input:'',error:false,handle:null};
   exerciseRuns.set(key,run);
   if(task.answerMode==='output'){
-    if(outputMatches(reader.querySelector('.prediction-answer').value,task.output))
+    const answer=reader.querySelector('.prediction-answer').value;
+    if(outputMatches(answer,task.output))
       finishExercise(lesson,task,run,'Верно. Упражнение решено.');
-    else{run.status='Пока не совпало. Проверь значения и порядок строк.';showExerciseResult();}
+    else{run.status=outputHint(answer,task.output)||'Пока не совпало. Проверь значения и порядок строк.';showExerciseResult();}
     return;
   }
   const {'Program.cs':source,...files}=exerciseFiles(lesson,task);
@@ -221,7 +255,7 @@ async function runExercise(custom=false) {
         if(!run.running)return;
         if(run.error){run.status=label+'. '+run.status;return;}
         if(!outputMatches(run.output,test.output)){
-          run.status=label+'. Вывод отличается от ожидаемого.';run.failedCase=test;return;
+          run.status=label+'. '+(outputHint(run.output,test.output)||'Вывод отличается от ожидаемого.');run.failedCase=test;return;
         }
         if(i===0)sampleOutput=run.output;
       }
@@ -233,7 +267,7 @@ async function runExercise(custom=false) {
       if(run.error)return;
       if(custom)run.status='Запуск завершён. Нажми «Проверить решение», чтобы зачесть задачу.';
       else if(outputMatches(run.output,task.output))finishExercise(lesson,task,run,'Вывод совпал с ожидаемым. Упражнение решено.');
-      else run.status='Вывод отличается от ожидаемого. Сверь строки и попробуй ещё раз.';
+      else run.status=outputHint(run.output,task.output)||'Вывод отличается от ожидаемого. Сверь строки и попробуй ещё раз.';
     }
   }catch(error){run.error=true;run.status=error.message;}
   finally{run.running=false;run.awaiting=false;if(readerKey===key)showExerciseResult();}

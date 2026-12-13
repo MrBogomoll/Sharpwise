@@ -45,7 +45,8 @@ const marks = StateField.define({
   provide: field => EditorView.decorations.from(field)
 });
 
-export function createCodeEditor(host, panel, file, source, onChange, onRun, project, onHistory) {
+export function createCodeEditor(host, panel, file, source, onChange, onRun, project, onHistory,
+  {wrap=false, initialSelection=()=>undefined}={}) {
   const documents = new Map();
   let name = file;
   let markKey = '';
@@ -53,9 +54,10 @@ export function createCodeEditor(host, panel, file, source, onChange, onRun, pro
   let completions;
   function close() {completions?.close();}
   function reportHistory(state) {onHistory(undoDepth(state) > 0, redoDepth(state) > 0);}
-  function buildState(text,selection) {
+  function buildState(text,selection=initialSelection(name,text)) {
     return EditorState.create({doc: text, selection, extensions: [
       lineNumbers(), history(), marks, language, syntaxHighlighting(colors),
+      wrap ? EditorView.lineWrapping : [],
       EditorView.contentAttributes.compute(['doc'], state =>
         state.doc.length ? {} : {'aria-placeholder': '// Напиши код здесь'}),
       keymap.of([{key: 'Mod-Enter', run: () => { close(); onRun(); return true; }},
@@ -96,9 +98,14 @@ export function createCodeEditor(host, panel, file, source, onChange, onRun, pro
     },
     updateFile(fileName, text, external) {
       const state = fileName === name ? view.state : documents.get(fileName);
-      if (!state || state.doc.toString() === text) return;
+      if (!state) return;
+      const start = initialSelection(fileName,text);
+      if (state.doc.toString() === text) {
+        if (!external && start && fileName === name) view.dispatch({selection:start});
+        return;
+      }
       const {anchor, head} = state.selection.main;
-      const selection = {anchor:Math.min(anchor,text.length), head:Math.min(head,text.length)};
+      const selection = start ?? {anchor:Math.min(anchor,text.length), head:Math.min(head,text.length)};
       if (external) {
         if (fileName !== name) documents.delete(fileName);
         else {

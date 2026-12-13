@@ -12,6 +12,8 @@
 #book .cs-product .study-step.solved svg {width:13px;height:13px}
 #book .cs-product .study-step[aria-current=step] {background:var(--cs-wash);border-color:var(--cs-violet);color:var(--cs-violet)}
 #book .chapter-task-count {display:block;margin-top:3px}
+#book .cs-reading.cp-widget {max-width:none}
+#book .cp-widget > p {max-width:84ch}
 #book .cp-widget .practice-instruction {margin:0 0 15px;line-height:1.6}
 #book .syntax-guide {min-width:0;max-width:70ch}
 #book .syntax-guide .guide-sample {margin:10px 0;padding:12px 14px;overflow-x:auto;border-radius:7px;background:#242331;color:#f4eff9}
@@ -31,7 +33,7 @@
 #book .practice-editor {
   --type:14px;
   --row:1.6;
-  --height:11rem;
+  --height:auto;
   min-width:0;
   background:var(--console-field-bg);
   color:var(--console-field-ink);
@@ -39,6 +41,10 @@
   border-radius:8px;
   overflow:hidden;
   margin:12px 0;
+}
+#book .practice-editor .cm-scroller {
+  min-height:clamp(11rem,30svh,19rem);
+  max-height:max(12rem,70svh);
 }
 #book .practice-filebar {
   display:flex;
@@ -74,7 +80,9 @@
 #book .prediction-answer {
   display:block;
   width:100%;
-  min-height:76px;
+  field-sizing:content;
+  min-height:calc(3 * 1.55em + 22px);
+  max-height:max(12rem,70svh);
   padding:10px 12px;
   border-radius:8px;
   font:14px/1.55 var(--code-font);

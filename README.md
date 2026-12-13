@@ -8,14 +8,14 @@
 <p align="center">18 тем · 93 главы · 610 упражнений</p>
 
 <p align="center">
-  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Android.apk">Скачать для Android (.apk)</a></strong> ·
-  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Windows-x64-Setup.exe">Установщик Windows x64 (.exe)</a></strong> ·
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Windows-x64-Portable.zip">Portable для Windows (.zip)</a> ·
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Web.zip">Веб-версия (.zip)</a>
+  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.4/Sharpwise-0.5.4-Android.apk">Скачать для Android (.apk)</a></strong> ·
+  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.4/Sharpwise-0.5.4-Windows-x64-Setup.exe">Установщик Windows x64 (.exe)</a></strong> ·
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.4/Sharpwise-0.5.4-Windows-x64-Portable.zip">Portable для Windows (.zip)</a> ·
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.4/Sharpwise-0.5.4-Web.zip">Веб-версия (.zip)</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/tag/v0.5.3">Стабильная версия 0.5.3</a> ·
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/tag/v0.5.4">Стабильная версия 0.5.4</a> ·
   <a href="https://mrbogomoll.github.io/Sharpwise/">Сайт</a> ·
   <a href="feedback/README.md">Обратная связь</a>
 </p>
