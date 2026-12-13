@@ -16,3 +16,6 @@ signing/
 .vs/
 
 cloud-sync.json
+client_secret*.json
+google-desktop.json
+Sharpwise.GoogleDesktop.json

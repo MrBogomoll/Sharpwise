@@ -65,11 +65,14 @@ function settingsView() {
   const theme=store.get('theme','auto');
   const installedApp=window.chrome?.webview || navigator.userAgent.includes('CSharpBookAndroid/');
   const preview=navigator.userAgent.includes('SharpwisePreview/');
+  const windowsVersion=/\bSharpwiseWindows\/(\d+\.\d+\.\d+(?:_b\.\d+)?)\b/.exec(navigator.userAgent)?.[1];
   const betaVersion=/\bSharpwiseBeta\/(\d+\.\d+\.\d+_b\.\d+)\b/.exec(navigator.userAgent)?.[1];
+  const version=windowsVersion || betaVersion || '0.5.3';
   let channel='';
-  if (betaVersion) channel='<p>Официальная бета. Следующая стабильная версия установится поверх неё и сохранит твой прогресс.</p>';
+  if (windowsVersion?.includes('_b.')) channel='<p>Локальная бета. Следующий стабильный выпуск можно установить поверх неё с сохранением прогресса.</p>';
+  else if (betaVersion) channel='<p>Официальная бета. Следующая стабильная версия установится поверх неё и сохранит твой прогресс.</p>';
   else if (preview) channel='<p>Тестовая сборка. Перед обновлением ты увидишь номер стабильного выпуска.</p>';
-  return '<main class="settings-view"><h1>Настройки</h1><p>Sharpwise · Версия '+(betaVersion || '0.5.1')+'</p><fieldset><legend>Оформление учебника</legend>'+
+  return '<main class="settings-view"><h1>Настройки</h1><p>Sharpwise · Версия '+version+'</p><fieldset><legend>Оформление учебника</legend>'+
     [['auto','Как в системе'],['light','Светлая тема'],['dark','Тёмная тема']].map(([key,label])=>'<label><input type="radio" name="theme" value="'+key+'" '+(theme===key?'checked':'')+'> '+label+'</label>').join('')+
     '</fieldset><h2>Мой прогресс</h2><p>Прочитано <span id="book-read-count">'+state.read.length+'</span> из '+lessons.length+' глав. Черновики, закладки и прогресс сохраняются на этом устройстве.</p>'+
     solvedList('course')+'<section id="book-cloud-sync" hidden></section>'+

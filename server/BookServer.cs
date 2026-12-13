@@ -17,7 +17,8 @@ internal static class BookServer
             ctx.Response.Headers["Cross-Origin-Resource-Policy"]="same-origin";
             ctx.Response.Headers["X-Content-Type-Options"]="nosniff";
             ctx.Response.Headers["Referrer-Policy"]="no-referrer";
-            if (ctx.Request.Path=="/sw.js" || ctx.Request.Path=="/" || ctx.Request.Path=="/index.html") ctx.Response.Headers.CacheControl="no-cache";
+            if (ctx.Request.Path == "/" || Path.GetExtension(ctx.Request.Path.Value) is ".html" or ".js" or ".mjs" or ".css" or ".json")
+                ctx.Response.Headers.CacheControl = "no-cache";
             await next();
         });
         var provider=new PhysicalFileProvider(root);

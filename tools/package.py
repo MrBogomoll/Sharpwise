@@ -11,9 +11,12 @@ p.add_argument('--server',required=True,type=Path)
 p.add_argument('--output',required=True,type=Path)
 a=p.parse_args()
 metadata=ElementTree.parse(root/'host/CSharpBook.csproj')
-version=metadata.findtext('./PropertyGroup/InformationalVersion') or metadata.findtext('./PropertyGroup/Version')
+version=metadata.findtext('./PropertyGroup/Version')
 if not version:
     p.error('Укажи версию приложения в host/CSharpBook.csproj перед упаковкой.')
+beta=metadata.findtext('./PropertyGroup/BetaNumber')
+if beta:
+    version+=f'_b.{beta}'
 out=a.output.resolve()
 out.mkdir(exist_ok=True,parents=True)
 web=root/'wwwroot'

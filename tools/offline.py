@@ -6,7 +6,7 @@ import json
 web = Path(__file__).resolve().parents[1] / 'wwwroot'
 files = []
 digest = sha256()
-for path in sorted(web.rglob('*')):
+for path in sorted(web.rglob('*'), key=lambda p: p.as_posix()):
     name = path.relative_to(web).as_posix()
     if not path.is_file() or name in ('sw.js', 'offline.json', '_headers'):
         continue

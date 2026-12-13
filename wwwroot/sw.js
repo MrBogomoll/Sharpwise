@@ -1,4 +1,4 @@
-const BOOK_CACHE='csharp-book-83c618b03c79c2eb';
+const BOOK_CACHE='csharp-book-925266b132a7d647';
 const appBase=new URL('./',self.location.href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const list=await fetch(new URL('offline.json',appBase),{cache:'no-store'});

@@ -8,14 +8,16 @@
 <p align="center">18 тем · 93 главы · 610 упражнений</p>
 
 <p align="center">
-  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.2/Sharpwise-0.5.2-Android.apk">Скачать для Android (.apk)</a></strong> ·
-  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.2/Sharpwise-0.5.2-Windows-x64-Setup.exe">Установщик Windows x64 (.exe)</a></strong> ·
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.2/Sharpwise-0.5.2-Windows-x64-Portable.zip">Portable для Windows (.zip)</a> ·
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.2/Sharpwise-0.5.2-Web.zip">Веб-версия (.zip)</a>
+  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Android.apk">Скачать для Android (.apk)</a></strong> ·
+  <strong><a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Windows-x64-Setup.exe">Установщик Windows x64 (.exe)</a></strong> ·
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Windows-x64-Portable.zip">Portable для Windows (.zip)</a> ·
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/download/v0.5.3/Sharpwise-0.5.3-Web.zip">Веб-версия (.zip)</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/MrBogomoll/Sharpwise/releases/tag/v0.5.2">Стабильная версия 0.5.2</a>
+  <a href="https://github.com/MrBogomoll/Sharpwise/releases/tag/v0.5.3">Стабильная версия 0.5.3</a> ·
+  <a href="https://mrbogomoll.github.io/Sharpwise/">Сайт</a> ·
+  <a href="feedback/README.md">Обратная связь</a>
 </p>
 
 ![Урок слева и редактор с результатом запуска программы справа](docs/screenshots/lesson-console.webp)
@@ -73,7 +75,7 @@ Console.WriteLine("Свободно 8 мест");
 | iPhone или iPad в одной сети с ПК | В настройках Windows-приложения нажми «Открыть доступ по Wi-Fi». Отсканируй QR-код камерой и оставь Sharpwise открытым на компьютере. |
 | Браузер на Windows, Linux или macOS | Распакуй веб-архив. Установи ASP.NET Core Runtime 10 или .NET SDK 10. В папке архива выполни `dotnet CSharpBook.Server.dll` и открой `http://127.0.0.1:53821/`. |
 
-На Android начиная с 0.5.1 и в Windows-сборке с `Sharpwise.exe` открой **Настройки → Проверить обновления**. Sharpwise покажет номер версии и размер файла. На Android установку подтверждает системный установщик. Если после установки он остался на экране, нажми «Открыть». На Windows приложение перезапустится само.
+На Android начиная с 0.5.1 и в Windows-сборке с `Sharpwise.exe` открой **Настройки → Проверить обновления**. Sharpwise покажет номер версии и размер файла. На Android установку подтверждает системный установщик. Если после установки на экране остался установщик, нажми «Открыть». На Windows приложение перезапустится само.
 
 <details>
 <summary>Переход со старых версий</summary>
@@ -96,7 +98,7 @@ Console.WriteLine("Свободно 8 мест");
 <summary>Подключение диска, таймер и резервная копия</summary>
 
 - **Яндекс Диск.** Нажми «Подключить Яндекс Диск» и войди в свой аккаунт. Учебник хранит прогресс в папке приложения.
-- **Google Диск.** На Android выбери аккаунт и разреши доступ к данным Sharpwise. Для входа в версиях Android с 0.5.1 приложение должно быть зарегистрировано в Google Cloud с новым сертификатом подписи. На Windows при первом подключении понадобится Client secret клиента Sharpwise Windows или сохранённый JSON этого клиента. [Настройка облачного подключения](docs/cloud-sync.md)
+- **Google Диск.** Нажми «Подключить Google Диск». На Android выбери аккаунт, на ПК войди в тот же аккаунт в открывшемся браузере. Разреши Sharpwise доступ к собственной папке на Диске. В Windows ключи приложения вводить не нужно. [Подробнее о синхронизации](docs/cloud-sync.md)
 - **Частота обмена.** Можно синхронизировать при изменениях, по таймеру от 1 минуты до 99 часов 59 минут или вручную. Таймер работает, пока учебник открыт. Оба автоматических режима можно включать вместе.
 - **Ручная загрузка.** «Синхронизировать сейчас» запускает обмен сразу. «Восстановить прогресс» повторно считывает сохранение с диска и объединяет его с локальным.
 - **В браузере.** Прогресс хранится в текущем браузере. Для переноса в другой используй кнопки «Скачать копию» и «Восстановить из файла».
@@ -135,13 +137,15 @@ python tools/offline.py
 dotnet publish host/CSharpBook.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/windows
 ```
 
-Запусти `dist/windows/Sharpwise.exe` рядом с папкой `wwwroot`. Для тестового канала Windows добавь к команде публикации `-p:SharpwiseChannel=Preview`. Из тестового канала можно перейти на стабильный выпуск.
+Запусти `dist/windows/Sharpwise.exe` рядом с папкой `wwwroot`. Для проверки Google Диска в этой локальной сборке задай [параметры подключения](docs/cloud-sync.md#параметры-сборки). Для тестового канала Windows добавь к команде публикации `-p:SharpwiseChannel=Preview`. Из тестового канала можно перейти на стабильный выпуск.
 
-Для сборки установщика распакуй готовый Windows-архив и скачай [Evergreen Bootstrapper WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703). Установи NSIS 3 и запусти из каталога `installer`, подставив версию сборки и абсолютные пути.
+Для сборки установщика и архива обновлений Windows потребуются NSIS 3, PowerShell 7.3 или новее, [Evergreen Bootstrapper WebView2](https://go.microsoft.com/fwlink/p/?LinkId=2124703) и [регистрация настольного клиента Google](docs/cloud-sync.md#регистрация-sharpwise-для-входа-через-google). Сохрани JSON клиента за пределами репозитория. Из корня проекта выполни команду, подставив свои пути.
 
-```powershell
-makensis /INPUTCHARSET UTF8 /DVERSION=0.5.2 "/DAPP_DIR=C:\Build\Sharpwise" "/DWEBVIEW2_BOOTSTRAPPER=C:\Build\MicrosoftEdgeWebview2Setup.exe" "/DOUT_FILE=C:\Build\Sharpwise-0.5.2-Windows-x64-Setup.exe" Sharpwise.nsi
-```
+~~~powershell
+./installer/Build-Windows.ps1 -GoogleDesktopJson "C:\Private\google-desktop.json" -WebView2 "C:\Build\MicrosoftEdgeWebview2Setup.exe"
+~~~
+
+Если `makensis.exe` отсутствует в `PATH`, добавь `-MakeNsis "C:\Program Files (x86)\NSIS\makensis.exe"`. Скрипт создаст в `dist` установщик Setup и архив Portable для обновлений. Оба используют один `Sharpwise.exe` со встроенной регистрацией Google. Её можно извлечь из программы. Не добавляй в Git JSON клиента, секреты и токены пользователей.
 
 Для веб-сборки выполни `dotnet publish server/CSharpBook.Server.csproj -c Release -o dist/web`, скопируй `wwwroot` в `dist/web` и запусти `dotnet dist/web/CSharpBook.Server.dll`. Флаг `--lan` открывает сервер в локальной сети. Для установки веб-версии с офлайн-кэшем нужен HTTPS или localhost. После полной первой загрузки service worker сохраняет курс, редактор и обе среды выполнения. Для интерактивного ввода без общей памяти нужен серверный канал ввода.
 

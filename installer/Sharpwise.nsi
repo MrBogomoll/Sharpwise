@@ -4,7 +4,7 @@ Unicode true
 !include "WordFunc.nsh"
 !include "x64.nsh"
 
-Name "Sharpwise"
+Name "Sharpwise ${VERSION}"
 OutFile "${OUT_FILE}"
 InstallDir "$LOCALAPPDATA\Programs\Sharpwise"
 RequestExecutionLevel user
@@ -12,10 +12,13 @@ SetCompressor /SOLID lzma
 
 Icon "../host/book.ico"
 UninstallIcon "../host/book.ico"
-VIProductVersion "${VERSION}.0"
+!ifndef FILE_VERSION
+    !define FILE_VERSION "${VERSION}.0"
+!endif
+VIProductVersion "${FILE_VERSION}"
 VIAddVersionKey /LANG=1049 "ProductName" "Sharpwise"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${VERSION}"
-VIAddVersionKey /LANG=1049 "FileVersion" "${VERSION}.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "${FILE_VERSION}"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установщик Sharpwise"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "Sharpwise, MIT"
 
@@ -90,7 +93,7 @@ Section "Sharpwise (обязательно)"
     checkVersion:
     IfFileExists "$INSTDIR\app\Sharpwise.exe" 0 checkRuntime
     ${GetFileVersion} "$INSTDIR\app\Sharpwise.exe" $0
-    ${VersionCompare} "$0" "${VERSION}.0" $1
+    ${VersionCompare} "$0" "${FILE_VERSION}" $1
     ${If} $1 == 1
         MessageBox MB_ICONSTOP|MB_OK "Уже установлена более новая версия Sharpwise ($0)." /SD IDOK
         SetErrorLevel 1
@@ -129,12 +132,12 @@ Section "Sharpwise (обязательно)"
     RMDir /r "$INSTDIR\app.previous"
     ClearErrors
     SetOutPath "$INSTDIR\app.new"
-    File "${APP_DIR}/Sharpwise.exe"
-    File "${APP_DIR}/Начало работы.txt"
+    File "${APP_DIR}\Sharpwise.exe"
+    File "${APP_DIR}\Начало работы.txt"
     SetOutPath "$INSTDIR\app.new\wwwroot"
-    File /r "${APP_DIR}/wwwroot/*"
+    File /r "${APP_DIR}\wwwroot\*"
     SetOutPath "$INSTDIR\app.new\licenses"
-    File /r "${APP_DIR}/licenses/*"
+    File /r "${APP_DIR}\licenses\*"
     SetOutPath "$INSTDIR"
     IfErrors failed
 

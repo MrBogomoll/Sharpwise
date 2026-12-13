@@ -9,20 +9,52 @@ internal sealed record CloudClients(string GoogleDesktopClientId = "", string Go
     internal static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CSharpBook");
 
+    internal const string GoogleConfigError = "Не удалось подключить Google Диск. Установи последнюю версию Sharpwise для Windows. Локальный прогресс сохранён.";
+
+    internal CloudClients ForGoogle()
+    {
+        if (!string.IsNullOrWhiteSpace(GoogleDesktopClientSecret)) return this;
+        // An older installation may already have registered this client in the current Windows profile.
+        var saved = GoogleDesktopRegistration.Saved(GoogleDesktopClientId);
+        if (string.IsNullOrWhiteSpace(saved?.ClientSecret)) throw new InvalidOperationException(GoogleConfigError);
+        return this with { GoogleDesktopClientSecret = saved.ClientSecret };
+    }
+
+    internal static CloudClients LoadDefaults(Stream defaultsStream, Stream? desktopRegistration)
+    {
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var defaults = JsonSerializer.Deserialize<CloudClients>(defaultsStream, options) ?? new();
+        if (desktopRegistration is null) return defaults;
+        var google = GoogleDesktopRegistration.Import(desktopRegistration, defaults.GoogleDesktopClientId);
+        return defaults with { GoogleDesktopClientSecret = google.ClientSecret };
+    }
+
     internal static CloudClients Load()
     {
         string path = Path.Combine(DirectoryPath, "cloud-sync.json");
-        using var embedded = typeof(CloudClients).Assembly.GetManifestResourceStream("CSharpBook.CloudSync.json");
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var defaults = embedded is null ? new CloudClients() : JsonSerializer.Deserialize<CloudClients>(embedded, options) ?? new();
+        var assembly = typeof(CloudClients).Assembly;
+        using var embedded = assembly.GetManifestResourceStream("CSharpBook.CloudSync.json")
+            ?? throw new InvalidDataException("В сборке отсутствуют настройки синхронизации.");
+        using var google = assembly.GetManifestResourceStream("Sharpwise.GoogleDesktop.json");
+        var defaults = LoadDefaults(embedded, google);
         if (!File.Exists(path)) return defaults;
         using var local = File.OpenRead(path);
+        return defaults.WithOverrides(local);
+    }
+
+    internal CloudClients WithOverrides(Stream local)
+    {
+        var defaults = this;
         var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(local);
         if (fields is null) return defaults;
         var settings = new Dictionary<string, JsonElement>(fields, StringComparer.OrdinalIgnoreCase);
         string Read(string key, string fallback) => settings.TryGetValue(key, out var value) ? value.GetString() ?? "" : fallback;
         string id = Read("googleDesktopClientId", defaults.GoogleDesktopClientId);
-        string secret = Read("googleDesktopClientSecret", id == defaults.GoogleDesktopClientId ? defaults.GoogleDesktopClientSecret : "");
+        string secret = Read("googleDesktopClientSecret", "");
+        // Incomplete overrides and old copies of the same client must not disable a packaged login.
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(secret) ||
+            (id == defaults.GoogleDesktopClientId && !string.IsNullOrWhiteSpace(defaults.GoogleDesktopClientSecret)))
+            return defaults with { YandexClientId = Read("yandexClientId", defaults.YandexClientId) };
         return new(id, secret, Read("yandexClientId", defaults.YandexClientId));
     }
 
@@ -43,12 +75,10 @@ internal sealed record GoogleDesktopRegistration(string ClientId, string ClientS
     private const string Vault = "google-desktop.dat";
     internal static GoogleDesktopRegistration? Saved(string clientId) =>
         CloudVault.Read<GoogleDesktopRegistration>(Vault) is { } saved && saved.ClientId == clientId ? saved : null;
-    internal void Save() => CloudVault.Write(Vault, this);
-    internal static void Forget() => CloudVault.Delete(Vault);
 
     internal static GoogleDesktopRegistration Import(Stream source, string expectedId)
     {
-        const string required = "Выбери JSON клиента Sharpwise Windows из Google Cloud. В нём должны быть client_id и полный client_secret.";
+        const string required = CloudClients.GoogleConfigError;
         if (source.Length is 0 or > 65536) throw new InvalidDataException(required);
         try
         {
@@ -59,18 +89,13 @@ internal sealed record GoogleDesktopRegistration(string ClientId, string ClientS
                 !installed.TryGetProperty("client_secret", out var key) || key.ValueKind != JsonValueKind.String)
                 throw new InvalidDataException(required);
             if (id.GetString() != expectedId)
-                throw new InvalidDataException("Этот файл относится к другому клиенту Google. Выбери JSON клиента Sharpwise Windows.");
-            return FromSecret(expectedId, key.GetString()!);
+                throw new InvalidDataException(required);
+            string secret = key.GetString()!;
+            if (secret.Length is < 8 or > 4096 || secret.Any(char.IsWhiteSpace) || secret.Contains('*') || secret.Contains('•'))
+                throw new InvalidDataException(required);
+            return new(expectedId, secret);
         }
         catch (JsonException) { throw new InvalidDataException(required); }
-    }
-
-    internal static GoogleDesktopRegistration FromSecret(string id, string input)
-    {
-        string secret = input.Trim();
-        if (secret.Length is < 8 or > 4096 || secret.Any(char.IsWhiteSpace) || secret.Contains('*') || secret.Contains('•'))
-            throw new InvalidDataException("Нужен полный Client secret из окна создания в Google Cloud.");
-        return new(id, secret);
     }
 }
 
@@ -93,7 +118,7 @@ internal static class CloudVault
         try
         {
             File.WriteAllBytes(temp, ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser));
-            File.Move(temp, Path.Combine(CloudClients.DirectoryPath, name), overwrite: true);
+            File.Move(temp, Path.Combine(CloudClients.DirectoryPath, name), true);
         }
         finally
         {
@@ -117,7 +142,8 @@ internal static class CloudAuthorisation
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    internal static async Task<CloudSession> Connect(string provider, CloudClients clients, CancellationToken cancel)
+    internal static async Task<CloudSession> Connect(string provider, CloudClients clients, CancellationToken cancel,
+        Func<Uri, Task>? openBrowser = null, HttpClient? transport = null)
     {
         var google = provider == "google";
         string id = clients.ClientId(provider);
@@ -146,7 +172,7 @@ internal static class CloudAuthorisation
             bool granted = !string.IsNullOrEmpty(code) && code.Length <= 4096 && !q.ContainsKey("error");
             context.Response.ContentType = "text/plain; charset=utf-8";
             context.Response.Headers.CacheControl = "no-store";
-            await context.Response.WriteAsync(granted ? "Вход подтверждён. Вернись в Sharpwise." : "Вход отменён. Можно вернуться в Sharpwise.");
+            await context.Response.WriteAsync(granted ? "Вернись в Sharpwise, чтобы проверить подключение." : "Вход отменён. Можно вернуться в Sharpwise.");
             if (granted) result.TrySetResult(code);
             else result.TrySetException(new InvalidOperationException("Вход отменён. Локальный прогресс сохранён."));
         });
@@ -168,19 +194,21 @@ internal static class CloudAuthorisation
             }
             else parameters["force_confirm"] = "yes";
             var endpoint = google ? "https://accounts.google.com/o/oauth2/v2/auth" : "https://oauth.yandex.ru/authorize";
-            using var browser = Process.Start(new ProcessStartInfo(endpoint + QueryString.Create(parameters)) { UseShellExecute = true });
+            var url = new Uri(endpoint + QueryString.Create(parameters));
+            if (openBrowser is null) Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            else await openBrowser(url);
             string code = await result.Task.WaitAsync(timeout.Token);
             var form = new Dictionary<string, string>
             {
                 ["code"] = code, ["code_verifier"] = verifier, ["grant_type"] = "authorization_code",
                 ["client_id"] = id, ["redirect_uri"] = redirect
             };
-            return await Exchange(provider, clients, form, null, timeout.Token);
+            return await Exchange(provider, clients, form, null, timeout.Token, transport);
         }
         finally { await listener.StopAsync(CancellationToken.None); }
     }
 
-    internal static Task<CloudSession> Refresh(CloudSession session, CloudClients clients, CancellationToken cancel)
+    internal static Task<CloudSession> Refresh(CloudSession session, CloudClients clients, CancellationToken cancel, HttpClient? transport = null)
     {
         // Yandex requires its client secret for refresh. A distributed native client has no confidential secret.
         if (session.Provider != "google" || string.IsNullOrEmpty(session.RefreshToken))
@@ -188,18 +216,18 @@ internal static class CloudAuthorisation
         return Exchange(session.Provider, clients, new()
         {
             ["client_id"] = session.ClientId, ["grant_type"] = "refresh_token", ["refresh_token"] = session.RefreshToken
-        }, session.RefreshToken, cancel);
+        }, session.RefreshToken, cancel, transport);
     }
 
     private static async Task<CloudSession> Exchange(string provider, CloudClients clients,
-        Dictionary<string, string> fields, string? previousRefresh, CancellationToken cancel)
+        Dictionary<string, string> fields, string? previousRefresh, CancellationToken cancel, HttpClient? transport)
     {
         bool google = provider == "google";
         if (google && !string.IsNullOrWhiteSpace(clients.GoogleDesktopClientSecret))
             fields["client_secret"] = clients.GoogleDesktopClientSecret;
         var endpoint = google ? "https://oauth2.googleapis.com/token" : "https://oauth.yandex.ru/token";
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = new FormUrlEncodedContent(fields) };
-        using var response = await CloudFiles.Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
+        using var response = await (transport ?? CloudFiles.Client).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel);
         if (!response.IsSuccessStatusCode)
         {
             if (google && response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized)
@@ -207,11 +235,8 @@ internal static class CloudAuthorisation
                 var failure = await CloudFiles.Parse(response, 65536, cancel);
                 string? reason = failure.TryGetProperty("error", out var error) ? error.GetString() : null;
                 if (reason == "invalid_grant" && previousRefresh != null) throw new CloudReauthoriseException();
-                if (reason == "invalid_client")
-                {
-                    GoogleDesktopRegistration.Forget();
-                    throw new InvalidOperationException("Google отклонил ключ Sharpwise Windows. Подключи Google Диск ещё раз и укажи действующий Client secret.");
-                }
+                if (reason is "invalid_client" or "unauthorized_client" or "invalid_request")
+                    throw new InvalidOperationException(CloudClients.GoogleConfigError);
             }
             throw new InvalidOperationException($"Сервис отклонил вход (HTTP {(int)response.StatusCode}). Проверь настройки авторизации учебника.");
         }

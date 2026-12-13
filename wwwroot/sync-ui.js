@@ -97,7 +97,8 @@ export async function startCloudSync({store, label, refresh, describeKey}) {
       } else {
         const disks = Object.entries(providers).filter(([id]) => configured[id]);
         if (disks.length) {
-          intro = 'Подключи тот же диск и аккаунт, что на другом устройстве. Sharpwise автоматически восстановит сохранённый там прогресс и объединит его с местными изменениями.';
+          intro = 'Выбери тот же аккаунт, что на другом устройстве. Sharpwise объединит прогресс, заметки и код и сохранит их на выбранном диске.';
+          if (configured.google) intro += ' На Google Диске учебнику доступна только его собственная папка. Отключить синхронизацию можно здесь в любой момент.';
           for (const [id, name] of disks) add('Подключить ' + name, id);
         } else {
           intro = 'Для обмена между устройствами выбери общую папку диска.';

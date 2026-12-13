@@ -48,6 +48,7 @@ internal static class Program
             try { installLock.WaitOne(); } catch (AbandonedMutexException) { }
             ReleaseUpdate.Recover(install);
             if (!File.Exists(Path.Combine(root, "index.html"))) throw new FileNotFoundException("Рядом с приложением должна быть распакованная папка wwwroot.");
+            SyncInstalledVersion(install);
             if (args.Contains("--update-failed")) MessageBox.Show("Не удалось заменить файлы учебника. Предыдущая версия восстановлена.", "Обновление учебника");
             var server = BookServer.Create(root, DesktopPort, false);
             server.StartAsync().GetAwaiter().GetResult();
@@ -64,6 +65,26 @@ internal static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr handle);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr handle, int command);
     private static string? Argument(string[] args,string option) { int i=Array.IndexOf(args,option); return i>=0 && i+1<args.Length ? args[i+1] : null; }
+
+    // In-app updates replace the app directory without re-running Setup.
+    private static void SyncInstalledVersion(string install)
+    {
+        var parent = Directory.GetParent(install);
+        if (parent == null || !string.Equals(install, Path.Combine(parent.FullName, "app"), StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(Path.Combine(parent.FullName, ".sharpwise-install"))) return;
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Sharpwise", writable: true);
+            if (key != null && string.Equals(key.GetValue("InstallLocation") as string, parent.FullName, StringComparison.OrdinalIgnoreCase) &&
+                key.GetValue("DisplayVersion") as string != ReleaseUpdate.DisplayVersion)
+                key.SetValue("DisplayVersion", ReleaseUpdate.DisplayVersion);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            // Restricted profiles can still run the textbook.
+        }
+    }
 
     private sealed class BookWindow : Form
     {
@@ -88,6 +109,15 @@ internal static class Program
                     var env=await CoreWebView2Environment.CreateAsync(null,profile);
                     await view.EnsureCoreWebView2Async(env);
                     var core=view.CoreWebView2;
+                    // The WebView profile survives updates. Expire old scripts before the first navigation,
+                    // keeping IndexedDB, localStorage and all other user data intact.
+                    string cacheVersion = Path.Combine(profile, "sharpwise-ui-version.txt");
+                    if (!File.Exists(cacheVersion) || await File.ReadAllTextAsync(cacheVersion) != ReleaseUpdate.DisplayVersion)
+                    {
+                        await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
+                        await File.WriteAllTextAsync(cacheVersion, ReleaseUpdate.DisplayVersion);
+                    }
+                    core.Settings.UserAgent += " SharpwiseWindows/" + ReleaseUpdate.DisplayVersion;
                     if (ReleaseUpdate.IsPreview) core.Settings.UserAgent += " SharpwisePreview/1";
                     core.Settings.AreDefaultContextMenusEnabled=true;
                     core.NavigationStarting+=(_,e)=>{if(!Local(e.Uri) && e.Uri!="about:blank"){e.Cancel=true; OpenExternal(e.Uri);}};
