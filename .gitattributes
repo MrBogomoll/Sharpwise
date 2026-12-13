@@ -1,6 +1,0 @@
-* text=auto
-*.zip binary
-*.bin binary
-*.png binary
-*.ico binary
-wwwroot/** -text
